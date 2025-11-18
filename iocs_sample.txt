@@ -1,0 +1,15 @@
+# Threat Intelligence IoC List
+# Format: type,value
+# Supported types: ip, domain, url
+
+# Suspicious IPs from malware alerts
+ip,192.0.2.1
+ip,198.51.100.42
+
+# Suspicious domains
+domain,example-malicious.com
+domain,suspicious-phishing.net
+
+# URLs to scan
+url,https://example.com/suspicious-page
+url,http://potentially-bad-site.com/payload.exe

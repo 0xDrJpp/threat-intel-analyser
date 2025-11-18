@@ -1,0 +1,22 @@
+# Sample IoC File - Simple Format (Auto-Detection)
+# Just put one IoC per line, the tool will automatically detect the type
+
+# IPs
+8.8.8.8
+1.1.1.1
+192.0.2.1
+
+# Domains
+google.com
+example.com
+github.com
+
+# URLs
+https://www.google.com
+https://github.com
+http://example.org/test
+
+# File Hashes (EICAR test file - harmless)
+44d88612fea8a8f36de82e1278abb02f
+3395856ce81f2b7382dee72602f798b642f14140
+275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f
