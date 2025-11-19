@@ -418,16 +418,16 @@ def main():
         description="Threat Intelligence Analyzer - Automate IoC investigations"
     )
     
-    parser.add_argument("-vk", required=True, help="VirusTotal API key")
-    parser.add_argument("-ak", required=True, help="AbuseIPDB API key")
-    parser.add_argument("-uk", required=True, help="URLscan.io API key")
+    parser.add_argument("--vt-key", required=True, help="VirusTotal API key")
+    parser.add_argument("--abuse-key", required=True, help="AbuseIPDB API key")
+    parser.add_argument("--urlscan-key", required=True, help="URLscan.io API key")
     
-    parser.add_argument("-i", help="Single IP address to analyze")
-    parser.add_argument("-d", help="Single domain to analyze")
-    parser.add_argument("-u", help="Single URL to analyze")
+    parser.add_argument("--ip", help="Single IP address to analyze")
+    parser.add_argument("--domain", help="Single domain to analyze")
+    parser.add_argument("--url", help="Single URL to analyze")
     
-    parser.add_argument("-f", help="File with IoCs (one per line, format: type,value)")
-    parser.add_argument("-o", help="Output file for results (JSON)")
+    parser.add_argument("--file", help="File with IoCs (one per line, format: type,value)")
+    parser.add_argument("--output", help="Output file for results (JSON)")
     
     args = parser.parse_args()
     
@@ -470,6 +470,7 @@ def main():
     # Generate report
     if results:
         analyzer.generate_report(results, args.output)
+
 
 
 if __name__ == "__main__":
