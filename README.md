@@ -7,7 +7,8 @@ Automate security investigations by querying multiple threat intelligence platfo
 - **Multi-platform analysis**: VirusTotal, AbuseIPDB, URLscan.io
 - **Batch processing**: Analyze multiple IoCs from a file
 - **Automated scoring**: Risk assessment based on aggregated intelligence
-- **JSON export**: Save results for integration with SIEM/SOAR
+- **Markdown export**: Save a readable report, ready to share or drop into a wiki/ticket
+- **CLI and GUI**: Use it from the terminal, or run the Streamlit GUI for a point-and-click workflow
 - **Rate-limit friendly**: Built-in delays to respect API limits
 
 ## Prerequisites
@@ -17,20 +18,34 @@ Automate security investigations by querying multiple threat intelligence platfo
    - **AbuseIPDB**: https://www.abuseipdb.com/register
    - **URLscan.io**: https://urlscan.io/user/signup
 
-2. **Python 3.7+** with requests library:
+2. **Python 3.7+** with the dependencies in `requirements.txt` (`requests` for the CLI, `streamlit` for the GUI):
    ```bash
-   pip install requests
+   pip install -r requirements.txt
    ```
 
 ## Installation
 
 ```bash
-# Clone or download the script
+# Clone or download the project
 chmod +x threat_intel_analyzer.py
 
 # Install dependencies
-pip install requests
+pip install -r requirements.txt
 ```
+
+## GUI (Streamlit)
+
+For a point-and-click experience instead of the CLI:
+
+```bash
+streamlit run streamlit_app.py
+```
+
+This opens a local web app in your browser where you can:
+- Enter your API keys in the sidebar (pre-filled automatically from `~/.threat_intel.conf` or environment variables if set — see [Environment Variables](#environment-variables))
+- Analyze a single IP, domain, or URL, or upload an IoC file for batch analysis
+- View threat levels and per-source findings inline
+- Download the results as a Markdown report
 
 ## Usage
 
@@ -81,7 +96,7 @@ python3 threat_intel_analyzer.py \
   --abuse-key YOUR_ABUSE_KEY \
   --urlscan-key YOUR_URLSCAN_KEY \
   --file iocs.txt \
-  --output results.json
+  --output results.md
 ```
 
 ## Integration with Security Workflows
@@ -109,25 +124,29 @@ Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Oper
   --abuse-key $ABUSE_KEY \
   --urlscan-key $URLSCAN_KEY \
   --file /var/log/iocs_today.txt \
-  --output /var/log/threat_intel_$(date +\%Y\%m\%d).json
+  --output /var/log/threat_intel_$(date +\%Y\%m\%d).md
 ```
 
-### 3. Integration with SIEM
+### 3. Integration with SIEM / Ticketing
 
-**Export to Splunk:**
-```bash
-# Send results to Splunk HEC
-curl -k https://splunk-server:8088/services/collector \
-  -H "Authorization: Splunk YOUR-HEC-TOKEN" \
-  -d @results.json
-```
+Reports are Markdown, so they're best suited for attaching to tickets, wikis, or chat messages rather than
+direct JSON ingestion. To feed a SIEM instead, call `ThreatIntelAnalyzer` from Python (see
+[Python Integration](#python-integration)) and forward the `results` list — before formatting — as JSON:
 
-**Send to Elasticsearch:**
-```bash
-# Index results in Elasticsearch
-curl -X POST "localhost:9200/threat-intel/_doc" \
-  -H 'Content-Type: application/json' \
-  -d @results.json
+```python
+import json
+import requests
+from threat_intel_analyzer import ThreatIntelAnalyzer
+
+analyzer = ThreatIntelAnalyzer(vt_api_key="...", abuseipdb_api_key="...", urlscan_api_key="...")
+results = analyzer.analyze_ip("1.2.3.4")
+
+requests.post(
+    "https://splunk-server:8088/services/collector",
+    headers={"Authorization": "Splunk YOUR-HEC-TOKEN"},
+    data=json.dumps({"event": results}),
+    # verify=True by default; only disable for a trusted self-signed internal HEC endpoint
+)
 ```
 
 ## API Rate Limits (Free Tier)
@@ -140,29 +159,30 @@ The script includes 1-second delays between requests to respect these limits.
 
 ## Output Format
 
-Results are saved in JSON format with this structure:
+Results are saved as a Markdown report, one section per indicator:
 
-```json
-{
-  "indicator": "192.0.2.1",
-  "type": "ip",
-  "timestamp": "2025-11-17T10:30:00",
-  "virustotal": {
-    "status": "success",
-    "malicious": 5,
-    "suspicious": 2,
-    "harmless": 68,
-    "reputation": -15,
-    "country": "US"
-  },
-  "abuseipdb": {
-    "status": "success",
-    "abuse_confidence_score": 85,
-    "total_reports": 12,
-    "country_code": "US",
-    "is_whitelisted": false
-  }
-}
+```markdown
+# Threat Intelligence Report
+
+Generated: 2026-08-06T10:30:00
+
+## 192.0.2.1 (ip)
+
+**Threat Level:** 🔴 HIGH
+
+### VirusTotal
+- Detections: 5/68
+- Suspicious: 2
+- Reputation: -15
+- Country: US
+
+### AbuseIPDB
+- Abuse Confidence Score: 85%
+- Total Reports: 12
+- Country: US
+- Whitelisted: False
+
+---
 ```
 
 ## Threat Level Scoring
@@ -211,6 +231,9 @@ indicators = [
     {"type": "domain", "value": "evil.com"}
 ]
 results = analyzer.batch_analyze(indicators)
+
+# Build a Markdown report string (used by both the CLI --output flag and the GUI's download button)
+markdown_report = analyzer.generate_markdown_report(results)
 ```
 
 ## Troubleshooting

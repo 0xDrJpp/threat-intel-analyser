@@ -69,7 +69,7 @@ def main():
     parser.add_argument("--domain", help="Analyze a domain")
     parser.add_argument("--url", help="Analyze a URL")
     parser.add_argument("--file", help="Batch analyze from file")
-    parser.add_argument("--output", help="Output JSON file")
+    parser.add_argument("--output", help="Output Markdown file")
     
     args = parser.parse_args()
     
